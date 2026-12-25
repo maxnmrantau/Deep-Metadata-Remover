@@ -1,0 +1,71 @@
+'use strict';
+const fs=require('node:fs'),p=require('node:path'),assert=require('node:assert/strict'),{createHash}=require('node:crypto');
+const {createAgent}=require('../agent/api.cjs'),{processMedia}=require('../agent/engine.cjs');
+const {outputName}=require('../src/archive.js');
+const root=p.resolve(process.argv[2]),api=createAgent(root);
+const data=f=>fs.readFileSync(p.join(root,f)),digest=b=>createHash('sha256').update(b).digest('hex');
+const app=fs.readFileSync('dist/index.html','utf8');
+const code=id=>app.match(new RegExp('<script [^>]*id="'+id+'"[^>]*>([\\s\\S]*?)</script>'))[1];
+const browser=new Function(code('pdfText')+'\n'+code('workerText').split('self.onmessage=')[0]+'\nreturn processMedia')();
+const opts={mode:'clean',inputs:['.'],tags:{title:'Tes V3',artist:'Studio'},cover:'1/art.jpg',zip:true};
+async function main(){
+  const inputs=api.list();
+  assert.equal(inputs.length,100);
+  const hashes=inputs.map(f=>digest(data(f)));
+  assert.throws(()=>api.list(['../']));
+  assert.throws(()=>api.list(['/']));
+  assert.throws(()=>api.start({...opts,tags:{bad:'x'}}));
+  assert.throws(()=>api.start({...opts,tags:{year:'20'}}));
+  assert.throws(()=>api.start({...opts,cover:'../cover.jpg'}));
+  assert.throws(()=>api.start({...opts,mode:'scan'}));
+  assert.throws(()=>api.start({...opts,inputs:['DMR-results']}));
+  const out=outputName('😊'.repeat(100)+'.png','PNG',new Set());
+  assert(Buffer.byteLength(out)<256);
+  const foot=Buffer.from('49443304001000000000','hex'),tail=Buffer.from(foot);
+  tail.write('3DI');
+  const mp3=data('1/basic.mp3'),wrapped=Buffer.concat([mp3,foot,tail]);
+  const end=await processMedia(wrapped,true);
+  assert(end.output&&end.report.entries.some(e=>e.pos===mp3.length));
+  assert.deepEqual(end.output,(await processMedia(mp3,true)).output);
+  const long='測'.repeat(240);
+  for(const file of ['1/basic.wav','1/basic.mp3','1/basic.flac','1/basic.ogg']){
+    const result=await processMedia(data(file),true,{tags:{title:long}});
+    assert.equal(result.checks.written[0].value,long);
+  }
+  const interruption=api.start({...opts,inputs:inputs.slice(0,8)});
+  assert.throws(()=>api.start(opts));
+  api.cancel(interruption.jobId);
+  const stopped=await interruption.done;
+  assert.equal(stopped.summary.cancelled,8);
+  assert.equal((await api.retry(stopped.jobId).done).summary.done,8);
+  const scan=await api.start({mode:'scan',inputs:['.']}).done;
+  console.log('SCAN',JSON.stringify(scan));
+  assert.equal(scan.summary.scan,88);
+  const res=await api.start(opts).done;
+  console.log('CLEAN',JSON.stringify(res));
+  const report=api.report(res.jobId);
+  if(res.summary.done!==88)console.log(report.files.filter(f=>f.error).slice(0,18).map(f=>[f.input,f.error]));
+  assert.equal(res.summary.done,88);assert(res.archive&&!res.archiveError);
+  assert.equal(res.summary.review+res.summary.failed,12);
+  const checked=new Set(),hashes2=[];
+  const cover=new File([data('1/art.jpg')],'art.jpg');
+  for(const f of report.files){
+    const raw=data(f.input);hashes2.push(digest(raw));
+    const result=await browser(raw,true,{tags:opts.tags,cover}).catch(e=>({error:e.message}));
+    assert.equal(!!result.output,f.state==='done',f.input);
+    if(!f.output)continue;
+    const target=data(p.join(p.dirname(res.report),f.output.name));
+    assert.equal(digest(result.output),digest(target),f.input);
+    assert(!target.includes('PRIVATE_'),f.input);
+    assert(!checked.has(f.output.name.toLowerCase()));checked.add(f.output.name.toLowerCase());
+  }
+  assert.deepEqual(hashes2,hashes);
+  const retry=await api.retry(res.jobId).done;
+  assert.equal(retry.summary.total,12);
+  assert.equal(retry.summary.done,0);
+  assert(!retry.archive);
+  assert.equal(api.list().length,100);
+  assert.equal(api.status(res.jobId).summary.done,88);
+  console.log('PASS · 100 decisions, 88 exact output matches, 12 held, no changed inputs, unique names, retry & cancellation');
+}
+main().catch(e=>{console.error(e);process.exitCode=1});

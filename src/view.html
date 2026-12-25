@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#072e34">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; worker-src blob:; font-src data:; img-src data: blob:; media-src blob:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%23077970'/%3E%3Cpath d='M6 14v4m5-9v14m5-18v22m5-16v10m5-7v4' stroke='white' stroke-width='2.6' stroke-linecap='round'/%3E%3C/svg%3E">
+<title>Deep Metadata Remover · V3.0</title>
+<style>/*STYLE*/</style>
+</head>
+<body>
+<header><div class="wrap bar">
+<div class="brand"><div class="logo"><svg width="29" height="29" viewBox="0 0 32 32" fill="none" aria-hidden="true"><path d="M3 14v4m5-9v14m5-19v24m5-17v10m5-14v18m5-12v6" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/></svg></div><span>Deep Metadata Remover</span><small>V3.0</small></div>
+<nav><span class="local" title="File diproses di perangkat ini"><i data-i="shield"></i>Proses lokal</span><button id="agent" class="flat" aria-label="Kontrol AI Agent"><i data-i="terminal"></i><span>AI Agent</span></button><button id="help" class="flat" aria-label="Panduan"><i data-i="book"></i><span>Panduan</span></button><button class="plain" id="theme" aria-label="Ganti tema"><i data-i="moon"></i></button></nav>
+</div></header>
+<main class="wrap">
+<section class="hero" id="hero">
+<canvas id="art" aria-hidden="true"></canvas>
+<div class="heroIn">
+<div class="formats"><span>Audio</span><span>Gambar</span><span>Video</span><span>PDF</span></div>
+<h1>Bersihkan metadata file</h1>
+<p>Pindai metadata tersembunyi, bersihkan file, atau tulis tag audio baru.</p>
+<div class="buttons"><button class="mint" id="pick"><i data-i="add"></i>Pilih file</button><button id="sample" class="glass"><i data-i="audio"></i>Coba contoh</button></div>
+</div>
+</section>
+<input type="file" id="files" accept=".mp3,.flac,.wav,.m4a,.wave,.oga,.ogg,.opus,.jpg,.jpeg,.png,.webp,.mp4,.mov,.pdf" multiple hidden>
+<input type="file" id="folder" webkitdirectory multiple hidden>
+<div class="grid">
+<section class="panel queue">
+<div class="panelTitle"><h2><i data-i="list"></i>Antrean file <span class="counter" id="count">0</span></h2>
+<div class="tools"><button id="removeAll" class="flat" hidden><i data-i="trash"></i><span>Kosongkan</span></button><button id="pickFolder" class="flat" title="Pilih folder" aria-label="Pilih folder"><i data-i="folder"></i><span>Pilih folder</span></button></div>
+</div>
+<div id="empty">
+<button id="emptyPick">
+<svg width="121" height="88" viewBox="0 0 121 88" fill="none" aria-hidden="true">
+<g stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+<g opacity=".26"><path d="M5 43h8m-4-4v8M108 24h7m-3.5-3.5v7M103 64l4 4m-4 0 4-4"/><circle cx="25" cy="18" r="2.4"/></g>
+<rect x="17" y="30" width="39" height="51" rx="6" transform="rotate(-16 17 30)" fill="var(--soft)" stroke="var(--edge)"/>
+<rect x="65" y="17" width="39" height="51" rx="6" transform="rotate(16 65 17)" fill="var(--soft)" stroke="var(--edge)"/>
+<path d="M44 9h25l15 15v39q0 7-7 7H44q-7 0-7-7V16q0-7 7-7Z" fill="var(--iconfill)"/><path d="M69 9v10q0 5 5 5h10"/>
+<path d="M46 42v4m5-10v16m5-21v26m5-18v10m5-16v22m5-17v12m5-8v4" stroke-width="2.4"/></g></svg>
+<strong>Belum ada file</strong>
+<span>Seret file ke sini atau <b>pilih dari perangkat</b></span><small class="support">MP3, WAV, FLAC, M4A, OGG, Opus<br>JPG, PNG, WebP, MP4, MOV, PDF</small>
+</button>
+</div>
+<div id="items" hidden>
+<div id="filterRow"><select id="filter" aria-label="Filter antrean"><option value="all">Semua file</option><option value="done">Terverifikasi</option><option value="scan">Dianalisis</option><option value="review">Perlu diperiksa</option><option value="failed">Gagal</option><option value="ready">Menunggu</option></select><span id="summary"></span></div>
+<div id="rows"></div>
+<div class="bottom" id="exports"><button class="flat" id="retry" hidden><i data-i="retry"></i>Ulangi tertahan</button><button class="flat" id="report"><i data-i="file"></i>Laporan JSON</button><button class="outline" id="zip"><i data-i="zip"></i>Unduh ZIP</button></div>
+</div>
+</section>
+<aside class="panel options">
+<div class="panelTitle"><h2><i data-i="sliders"></i>Mode proses</h2></div>
+<fieldset aria-label="Mode proses" id="modes">
+<label class="mode"><input name="mode" type="radio" value="scan" checked><span class="modeIcon"><i data-i="search"></i></span><span><strong>Deep Analyze</strong><small>Pindai tag tanpa mengubah file.</small></span></label>
+<label class="mode"><input name="mode" type="radio" value="clean"><span class="modeIcon"><i data-i="spark"></i></span><span><strong>Deep Clean</strong><small>Bersihkan dan verifikasi salinan.</small></span></label>
+</fieldset>
+<div class="editArea"><button id="editAll" aria-label="Atur tag audio"><span class="pencilIcon"><i data-i="tag"></i></span><span><strong>Atur tag audio</strong><small id="editSummary">Opsional · Manual atau CSV</small></span><i data-i="edit"></i></button>
+<button id="resetAll" class="flat" hidden>Batalkan tag baru</button></div>
+<div id="running" hidden><div><span id="step"></span><strong id="num"></strong></div><progress id="progress" value="0" max="1"></progress></div>
+<button id="start" class="primary wide"><i data-i="scan"></i>Mulai analisis</button>
+<p class="hint"><i data-i="lock"></i>File asli selalu utuh</p>
+</aside>
+</div>
+<footer><span><i data-i="device"></i>File diproses di perangkat ini tanpa diunggah.</span><button id="limits" class="flat">Batas pemeriksaan <i data-i="info"></i></button></footer>
+</main>
+<div class="drag" hidden id="drag"><div><i data-i="upload"></i>Lepaskan untuk menambah file</div></div>
+<dialog id="dialog" aria-labelledby="dt"><div class="dialogTitle"><h2 id="dt"></h2><button class="plain" id="close" aria-label="Tutup"><i data-i="x"></i></button></div><div id="content"></div><div id="actions"></div></dialog>
+<dialog id="editor" aria-labelledby="editTitle">
+<div class="dialogTitle"><h2 id="editTitle"><i data-i="tag"></i>Tag audio baru</h2><button class="plain" id="closeEdit" aria-label="Tutup editor"><i data-i="x"></i></button></div>
+<div class="editorBody">
+<div class="editTabs"><button id="manualTab" aria-pressed="true">Isi manual</button><button id="csvTab" aria-pressed="false">Impor CSV</button></div>
+<div id="manualBody">
+<label class="group">Terapkan ke<select id="scope"></select></label>
+<div class="editorGrid" id="tagFields"></div>
+<div class="artRow">
+<div id="coverPreview"><i data-i="picture"></i></div>
+<div><strong>Sampul album</strong><small id="coverName">JPG atau PNG hingga 5 MiB</small></div>
+<button class="outline" id="chooseCover">Pilih sampul</button><button class="plain" id="dropCover" title="Lepas sampul" aria-label="Lepas sampul" hidden><i data-i="x"></i></button>
+<input id="coverPick" type="file" hidden accept=".png,.jpg,.jpeg"></div>
+<p id="policy">Tag lama dihapus terlebih dahulu. Kolom kosong tidak ditulis. Sampul dibersihkan sebelum disisipkan.</p>
+</div>
+<div id="csvBody" hidden>
+<p>Gunakan satu baris untuk tiap nama file audio. Unduh templat sesuai antrean, isi datanya, lalu simpan sebagai CSV UTF-8.</p>
+<button class="outline" id="template"><i data-i="download"></i>Unduh templat CSV</button>
+<label class="group">File CSV<input type="file" id="csvFile" accept=".csv,text/csv"></label>
+<label class="group">Sampul yang dirujuk kolom cover (opsional)<input type="file" id="csvArt" multiple accept=".jpg,.jpeg,.png"></label>
+<p>Nama di kolom filename harus cocok dengan satu file audio. Baris yang cocok menggantikan seluruh setelan tag untuk file itu. File lain tetap mengikuti pengaturannya.</p>
+<div id="csvPreview"></div>
+</div>
+<p id="tagError" role="alert" hidden></p>
+</div>
+<div class="dialogActions"><button id="clearEdit" class="flat">Kosongkan isian</button><button id="applyEdit" class="primary">Terapkan tag</button></div>
+</dialog>
+<div id="toast" role="status" aria-live="polite" hidden></div>
+<script type="application/x-worker" id="pdfText">/*PDF*/</script>
+<script id="workerText" type="application/x-worker">/*WORKER*/</script>
+<script>/*BROWSER*/</script>
+</body>
+</html>
