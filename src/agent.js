@@ -3,7 +3,7 @@
 function sessionState(){
   const files=rows.map(r=>({id:r.id,name:r.file.name,state:r.status,format:r.report?.format,
     findings:r.report?.entries.length,tags:planned(r),output:r.blob?r.name:undefined,error:r.error}));
-  return {version:'3.0',busy:!!job,progress:job?{mode:job.mode,total:job.total,completed:job.completed,current:job.current,stopping:job.stop}:null,
+  return {version:'3.0.2',busy:!!job,progress:job?{mode:job.mode,total:job.total,completed:job.completed,current:job.current,stopping:job.stop}:null,
     total:files.length,verified:ready().length,held:rows.filter(needsRetry).length,files};
 }
 function unlocked(){
@@ -55,7 +55,7 @@ function exportFile(type,id){
   return {requested:type};
 }
 const browserAPI=Object.freeze({
-  version:'3.0',status:sessionState,
+  version:'3.0.2',status:sessionState,
   add(files){
     unlocked();const list=Array.from(files);
     if(!list.length||!list.every(x=>x instanceof File)||rows.length+list.length>5000)throw Error('Pilih 1–5.000 File.');

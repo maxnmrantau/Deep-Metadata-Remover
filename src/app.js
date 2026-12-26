@@ -1,6 +1,7 @@
 'use strict';
 const $=id=>document.getElementById(id);
 const paths={
+compare:'M3 5h18v14H3z M12 5v14 M6 9h3 M6 13h3 M15 9h3 M15 13h2',
 terminal:'M3 4h18v16H3z M7 9l3 3-3 3m6 0h4',retry:'M3 11a9 9 0 1 1 2 7 M3 5v6h6',
 tag:'M3 3h9l9 9-9 9-9-9z M9 8a1 1 0 1 0-2 0 1 1 0 1 0 2 0',
 edit:'M4 16L16 4a2.8 2.8 0 0 1 4 4L8 20l-5 1zM14 6l4 4',
@@ -106,13 +107,16 @@ function changeAction(){
 }
 function renderRow(r){
     const info=r.report, findings=info?info.entries.length+' temuan':'',st=r.status;
-    const meta=[pretty(r.file.size),info?.format,findings,st==='done'?(r.checks?.written?.length?r.checks.written.length+' tag baru':'Tag sasaran dihapus'):'',st==='failed'?r.error:''].filter(Boolean).join(' · ');
+    const final=st==='done'?r.checks.after.entries.length:null;
+    const meta=[pretty(r.file.size),info?.format,st==='failed'?'Buka detail untuk melihat alasan':st==='done'&&r.checks.written?.length?r.checks.written.length+' tag baru':''].filter(Boolean).join(' · ');
+    const caption=final===null?'Lihat metadata · '+findings:'Bandingkan metadata · '+info.entries.length+' awal · '+final+' akhir';
+    const compareButton=info&&st!=='running'?'<button class="peek" data-action="detail" aria-label="'+esc(caption+' · '+r.file.name)+'" title="'+esc(caption)+'">'+ic('compare')+'<span>'+info.entries.length+(final===null?'':' → '+final)+'</span></button>':'';
     const icon=info?.kind==='image'?'picture':info?.kind==='video'?'video':info?.kind==='pdf'?'file':isAudio(r)?'audio':'file';
     const pending=planned(r)&&st!=='done'?'<span class="pending">'+planned(r)+' tag baru disiapkan</span>':'';
-    return '<div class="row" data-row="'+r.id+'"><button class="openFile" data-action="detail" title="Lihat detail" '+(st==='running'?'disabled':'')+'><span class="fileIcon">'+ic(icon)+'</span><span><b class="filename">'+esc(r.file.name)+'</b><span class="meta">'+esc(meta)+'</span>'+pending+'</span><span class="status '+st+'">'+labels[st]+'</span></button>'+
-      (isAudio(r)?'<button class="plain" data-action="edit" title="Atur tag file ini" aria-label="Atur tag file ini" '+(job?'disabled':'')+'>'+ic('edit')+'</button>':'')+
+    return '<div class="queueItem" data-row="'+r.id+'"><div class="row"><button class="openFile" data-action="detail" title="Lihat detail" '+(st==='running'?'disabled':'')+'><span class="fileIcon">'+ic(icon)+'</span><span><b class="filename">'+esc(r.file.name)+'</b><span class="meta">'+esc(meta)+'</span>'+pending+'</span><span class="status '+st+'">'+labels[st]+'</span></button>'+
+      compareButton+(isAudio(r)?'<button class="plain" data-action="edit" title="Atur tag file ini" aria-label="Atur tag file ini" '+(job?'disabled':'')+'>'+ic('edit')+'</button>':'')+
       (st==='done'?'<button class="plain" data-action="save" title="Unduh salinan" aria-label="Unduh salinan">'+ic('download')+'</button>':'')+
-      '<button class="plain" data-action="remove" title="Keluarkan file" aria-label="Keluarkan file" '+(job?'disabled':'')+'>'+ic('x')+'</button></div>';
+      '<button class="plain" data-action="remove" title="Keluarkan file" aria-label="Keluarkan file" '+(job?'disabled':'')+'>'+ic('x')+'</button></div></div>';
 
 }
 function updateRow(r){
@@ -182,7 +186,7 @@ function save(blob,name){
 }
 $('rows').onclick=e=>{
   const btn=e.target.closest('button[data-action]');if(!btn)return;
-  const id=Number(btn.closest('.row').dataset.row),r=rows.find(row=>row.id===id);
+  const id=Number(btn.closest('[data-row]').dataset.row),r=rows.find(row=>row.id===id);
   if(!r)return;
   switch(btn.dataset.action){
     case 'edit':openEditor(r);break;
@@ -193,10 +197,10 @@ $('rows').onclick=e=>{
 };
 $('zip').onclick=()=>{try{save(zipFiles(ready()),'Hasil-metadata.zip')}catch(e){notice(e.message)}};
 function sessionReport(){
-  const files=rows.map(({id,file,report,name,status,checks,error,blob})=>({id,original:file.name,bytes:file.size,state:status,status:labels[status],error,before:report,verification:checks,output:blob?{name,bytes:blob.size}:undefined}));
+  const files=rows.map(({id,file,report,name,status,checks,error,blob})=>({id,original:file.name,bytes:file.size,state:status,status:labels[status],error,before:report,after:checks?.after,verification:checks?{...checks,after:undefined}:undefined,output:blob?{name,bytes:blob.size}:undefined}));
   const summary={total:rows.length};
   for(const s of Object.keys(labels))summary[s]=rows.filter(r=>r.status===s).length;
-  return {version:'3.0',summary,files};
+  return {version:'3.0.2',summary,files};
 }
 $('report').onclick=()=>{
   save(new Blob([JSON.stringify(sessionReport(),null,2)],{type:'application/json'}),'Laporan-metadata.json');
@@ -320,10 +324,11 @@ function detail(r){
   if(info){
     const desc=[info.format,info.codec,info.width&&info.height?info.width+' × '+info.height:'',info.rate?info.rate/1000+' kHz':'',info.seconds?info.seconds.toFixed(2)+' detik':'',info.pageCount?info.pageCount+' halaman':''];
     body+='<p>'+esc(desc.filter(Boolean).join(' · '))+'</p>';
+    body+=comparison(r,true);
     if(done){
       const written=r.checks.written||[];
       const verification=info.kind==='audio'?'Byte audio dan '+r.checks.decodedPCM.samplesPerChannel.toLocaleString('id-ID')+' sampel per kanal identik.':info.kind==='image'?'Data gambar identik. Salinan dapat didekode.':info.kind==='video'?'Byte media dan tabel sampel diperiksa tanpa enkode ulang.':'Jumlah halaman dan byte aliran konten cocok.';
-      body+='<div class="note done"><strong>'+info.entries.length+' temuan awal · 0 tag lama dalam cakupan V3</strong><br>'+verification+'<br>Salinan · '+esc(r.name)+' ('+pretty(r.blob.size)+')</div>';
+      body+='<div class="note done"><strong>'+info.entries.length+' temuan awal · '+r.checks.after.entries.length+' temuan pada salinan</strong><br>'+verification+'<br>Salinan · '+esc(r.name)+' ('+pretty(r.blob.size)+')</div>';
       if(written.length)body+='<h3>Tag baru terverifikasi ('+written.length+')</h3>'+written.map(e=>'<div class="entry"><b>'+esc(e.key)+'</b><span>'+esc(e.value)+'</span></div>').join('');
     }else if(r.status==='scan')body+='<div class="note scan">Pemindaian selesai. Jalankan Deep Clean untuk membuat salinan.</div>';
     if(!done&&planned(r)){

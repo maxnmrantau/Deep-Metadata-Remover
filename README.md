@@ -1,6 +1,6 @@
 # Deep Metadata Remover
 
-**V3.0 Final** · Pemrosesan lokal · 12 format · Web, CLI dan MCP
+**V3.0.2** · Pemrosesan lokal · 12 format · Web, CLI dan MCP
 
 Periksa metadata tersembunyi dan bersihkan banyak file sekaligus tanpa menimpa sumber. Untuk audio, aplikasi mempertahankan data suara tanpa enkode ulang dan dapat menulis tag serta sampul baru. Hanya salinan yang lolos verifikasi yang masuk ke ZIP.
 
@@ -13,6 +13,10 @@ Periksa metadata tersembunyi dan bersihkan banyak file sekaligus tanpa menimpa s
 Unduh dan ekstrak repositori, lalu buka `dist/index.html` di Chrome atau Edge desktop. Seluruh aplikasi sudah tersedia dalam satu file HTML. Tidak perlu instalasi, koneksi internet, atau kunci API untuk mode ini.
 
 **Coba dalam satu menit** — Klik **Coba contoh**, buka detail WAV dan cari blok iXML. Klik **Bersihkan file**, unduh salinan, lalu pindai kembali untuk melihat hasilnya.
+
+### Membandingkan metadata
+
+Klik ikon metadata di samping status atau nama file untuk membuka detail. Angka 2 → 0 berarti dua temuan pada sumber dan nol pada salinan. Kolom sebelum menampilkan hasil analisis sumber. Kolom sesudah baru terisi setelah salinan akhir dipindai ulang. Tag yang sengaja ditulis akan terlihat di kolom tersebut. Laporan JSON web memuat before dan after.
 
 ### Mengolah file sendiri
 

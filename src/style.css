@@ -194,3 +194,30 @@ fieldset{margin-bottom:14px;gap:10px}
 @media(max-width:910px){nav .local{display:none}}
 @media(max-width:650px){#agent span{display:none}#agent{width:33px;padding:0}nav{gap:3px}}
 @media(max-width:370px){.brand{font-size:.85rem;letter-spacing:-.05em}.brand .logo{width:27px;height:27px}}
+.compare{min-width:0;margin:0 0 14px;border:1px solid var(--border);border-radius:12px;overflow:hidden;font-size:.9rem;background:var(--paper)}
+.compare summary{cursor:pointer;color:var(--teal);font-weight:700;padding:11px 13px;background:var(--tint)}
+.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+.pair section{padding:12px;min-width:0;overflow-wrap:anywhere}
+.pair section+section{border-left:1px solid var(--border)}
+.pair h4,.pair dl,.pair dd{margin:0}
+.pair h4{font-size:.97rem}
+.pair dl>div{margin-top:9px;border-top:1px solid var(--border);padding-top:8px}
+.pair dt{font-weight:bold;color:var(--sub)}
+.pair small{font-size:.8rem;font-weight:400;display:block}
+.pair dd{margin-top:3px;white-space:pre-wrap}
+.compare .scope,.compare .emptyMeta{font-size:.84rem;color:var(--sub);margin:8px 0 0}
+.compare .scope{padding:10px 12px;border-top:1px solid var(--border);margin:0}
+#rows:has(>.queueItem:only-child){max-height:none}
+@media(max-width:520px){.pair{grid-template-columns:minmax(0,1fr)}.pair section+section{border-left:0;border-top:1px solid var(--border)}}
+.peek{background:var(--tint);color:var(--teal);min-height:34px;border:1px solid var(--edge);font-size:.84rem;gap:5px;padding:0 9px;border-radius:9px;font-variant-numeric:tabular-nums}
+.peek:hover{background:var(--iconfill)}
+.peek i svg{width:17px;height:17px}
+.row .meta{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row .plain{flex-shrink:0}
+@media(max-width:1100px) and (min-width:801px), (max-width:620px){
+.row .openFile{flex-wrap:wrap;gap:4px;padding-right:0}
+.row .openFile .fileIcon{display:none}
+.row .openFile>span:nth-child(2){flex-basis:100%;max-width:100%}
+.row .peek{padding:0 6px}
+}
+@media(max-width:425px){.peek span{display:none}.peek{width:32px;flex-shrink:0}.row .status{white-space:normal}}

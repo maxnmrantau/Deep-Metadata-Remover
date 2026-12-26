@@ -6,7 +6,7 @@ const licenses=['dm-sans','space-grotesk'].map(s=>fs.readFileSync('fonts/'+s+'-L
 const js=names=>names.split(' ').map(n=>read(n+'.js')).join('\n');
 const core=js('engine schema common images video pdf ogg tags dispatch');
 const vendor=fs.readFileSync('vendor/pdf-core.js','utf8');
-const main=js('archive schema editor app agent');
+const main=js('archive schema editor comparison app agent');
 const worker=core+'\n'+read('worker.js');
 for(const code of [main,worker,vendor])if(/<\/script/i.test(code))throw Error('Unexpected closing tag');
 const html=read('view.html').replace('/*STYLE*/',()=>styles).replace('/*PDF*/',()=>vendor)
